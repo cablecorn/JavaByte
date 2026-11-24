@@ -133,11 +133,17 @@ public class Main implements Runnable{
 	 * copies of one mesh at random positions to check multi-object rendering.
 	 */
 
-	public Mesh[] meshes = ModelLoader.loadModel("src/main/resources/models/stage/board.obj", "/textures/checker.png");
+	public Mesh[] meshes = ModelLoader.loadModel("src/main/resources/models/stage/board.obj", "/textures/grass.jpg");
 	
 	// CJ Added 11/7/26 -> new Mesh object to load the new sphere object named "dot.obj"
 	public Mesh[] acornMeshes = ModelLoader.loadModel("src/main/resources/models/Acorns/scene.gltf", "/textures/scrats_acorn_prop_mat_baseColor.jpeg");
 	public Mesh[] playerMesh = ModelLoader.loadModel("src/main/resources/models/player/scene.gltf", "/textures/material_0_baseColor.png");
+
+	public Mesh[] groundMeshes = ModelLoader.loadModel("src/main/resources/models/stage/ground.obj", "/textures/dark_grass.png");
+	public GameObject ground = new GameObject(new Vector3f(0, -0.05f, 0), new Vector3f(0,0,0), new Vector3f(1,1,1), groundMeshes);
+	public Mesh[] treeMeshes = ModelLoader.loadModel("src/main/resources/models/tree/scene.gltf", "/textures/mat.tree-laurel_baseColor.jpeg");
+	public GameObject[] trees = new GameObject[120];
+
 
 	public GameObject[] acorns = new GameObject[64];
 	public GameObject stage = new GameObject(new Vector3f(0, 0, 0), new Vector3f(0, 0, 0), new Vector3f(1, 1, 1), meshes);
@@ -188,7 +194,9 @@ public class Main implements Runnable{
 //		mesh.create();  //creates the mesh   // use this for single
 		
 		for (Mesh m : meshes) m.create();
+		for (Mesh m : groundMeshes) m.create();
 		for(Mesh m : playerMesh) m.create();
+		for (Mesh m : treeMeshes) m.create();
 		shader.create();
 
 		lastTime = System.nanoTime();
@@ -237,6 +245,29 @@ public class Main implements Runnable{
 				acorns[n++] = new GameObject(new Vector3f((col - 3.5f) * squareSize, 0.5f, (row - 3.5f) * squareSize), new Vector3f(0, 0, -45), new Vector3f(acornScale, acornScale , acornScale), acornMeshes);			}
 		}
 
+		// measure the tree model so we can size it in world units
+		float minY = Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+		for (Mesh m : treeMeshes)
+    		for (Vertex v : m.getVertices()) {
+        		float y = v.getPosition().getY();
+        		if (y < minY) minY = y;
+        		if (y > maxY) maxY = y;
+    		}
+		float modelHeight = maxY - minY;
+		System.out.println("Tree height in model units: " + modelHeight + " (lowest point y=" + minY + ")");
+		float unit = 6f / modelHeight;   // scale factor that makes a tree 6 world units tall
+
+		java.util.Random rng = new java.util.Random(42);
+		int t = 0;
+		while (t < trees.length) {
+    		float x = (rng.nextFloat() * 2 - 1) * 30f;
+    		float z = (rng.nextFloat() * 2 - 1) * 30f;
+    		if (Math.abs(x) < 11 && Math.abs(z) < 11) continue;   // keep the board clear
+    		float s = unit * (0.8f + rng.nextFloat() * 0.5f);     // 80% to 130% size variation
+    		trees[t++] = new GameObject(new Vector3f(x, -minY * s, z),   // -minY * s puts the base on the ground
+            		new Vector3f(0, rng.nextFloat() * 360, 0),
+            		new Vector3f(s, s, s), treeMeshes);
+		}
 
 		//multi objects
 //		objects[0] = object;
@@ -368,8 +399,10 @@ public class Main implements Runnable{
 //			renderer.renderMesh(objects[i], camera);
 //		}
 	
+		renderer.renderMesh(ground, camera);
 		renderer.renderMesh(stage, camera);
 		renderer.renderMesh(player, camera);
+		for (GameObject tree : trees) renderer.renderMesh(tree, camera);
 
 		// CJ Added 11/7/26 -> render for the sphere 
 		// for (GameObject acorn : acorns) renderer.renderMesh(acorn, camera);
@@ -404,6 +437,8 @@ public class Main implements Runnable{
 		window.destory();
 		for (Mesh m : meshes) m.destroy();
 		for (Mesh m : playerMesh) m.destroy();
+		for (Mesh m : groundMeshes) m.destroy();
+		for (Mesh m : treeMeshes) m.destroy();
 		// CJ Added 11/726 -> Destroy function for the acornMesh
 		for ( Mesh m : acornMeshes) m.destroy();
 		shader.destroy();
