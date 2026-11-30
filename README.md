@@ -97,5 +97,6 @@ Gradle downloads LWJGL, Assimp, and the native libraries for you. Run the progra
 Three-person semester project team: Farran Ahmed, Caleb, and CJ Gezley.
 
 ## License
-
-TBD
+Third-Party Licenses 
+LWJGL (Lightweight Java Game Library): licensed under the BSD 3-Clause license, which is free to use, modify, and redistribute as long as the license text is included. Full text: https://www.lwjgl.org/license
+Other libraries and assets: JOML, Assimp, and Slick-Util each have their own licenses, so check them before redistributing this project. The 3D models and textures keep the licenses of their original creators, so credit them as required.
